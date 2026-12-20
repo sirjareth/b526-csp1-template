@@ -9,6 +9,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+// IS-A Relationship
+// HAS-A Relationship
 public class ArtistRepositoryImpl implements ArtistRepository {
 
     // Composition
@@ -18,7 +20,6 @@ public class ArtistRepositoryImpl implements ArtistRepository {
     public ArtistRepositoryImpl(DbConnection dbConnection) {
         this.dbConnection = dbConnection;
     }
-
 
     @Override
     public List<Artist> findAllActive() {
