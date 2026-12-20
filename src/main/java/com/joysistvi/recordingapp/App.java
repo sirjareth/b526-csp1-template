@@ -2,6 +2,7 @@ package com.joysistvi.recordingapp;
 
 import com.joysistvi.recordingapp.cliview.AlbumView;
 import com.joysistvi.recordingapp.cliview.ArtistView;
+import com.joysistvi.recordingapp.cliview.PlaylistView;
 import com.joysistvi.recordingapp.cliview.SongView;
 import com.joysistvi.recordingapp.cliview.UserView;
 import com.joysistvi.recordingapp.config.DbConnection;
@@ -19,13 +20,16 @@ public class App {
     private final ArtistView artistView;
     private final AlbumView albumView;
     private final SongView songView;
+    private final PlaylistView playlistView;
 
-    public App(Scanner scanner, UserView userView, ArtistView artistView, AlbumView albumView, SongView songView) {
+    public App(Scanner scanner, UserView userView, ArtistView artistView, AlbumView albumView,
+               SongView songView, PlaylistView playlistView) {
         this.scanner = scanner;
         this.userView = userView;
         this.artistView = artistView;
         this.albumView = albumView;
         this.songView = songView;
+        this.playlistView = playlistView;
     }
 
     public static void main(String[] args) {
@@ -47,12 +51,17 @@ public class App {
         SongService songService = new SongServiceImpl(songRepository);
         SongView songView = new SongView(songService, scanner);
 
-        // 4. Wire User (Repository -> Service -> View)
+        // 4. Wire Playlist (Repository -> Service -> View)
+        PlaylistRepository playlistRepository = new PlaylistRepositoryImpl(db);
+        PlaylistService playlistService = new PlaylistServiceImpl(playlistRepository);
+        PlaylistView playlistView = new PlaylistView(playlistService, scanner);
+
+        // 5. Wire User (Repository -> Service -> View)
         UserRepository userRepository = new UserRepositoryImpl(db);
         UserService userService = new UserServiceImpl(userRepository);
         UserView userView = new UserView(userService, scanner);
 
-        App app = new App(scanner, userView, artistView, albumView, songView);
+        App app = new App(scanner, userView, artistView, albumView, songView, playlistView);
         app.run();
 
         scanner.close();
@@ -124,35 +133,47 @@ public class App {
     }
 
     private void adminDashboard() {
-        clearScreen();
+        while (true) {
+            clearScreen();
+            System.out.println("\n=== ADMIN DASHBOARD ===");
+            System.out.println("1. Songs Management");
+            System.out.println("2. Artists Management");
+            System.out.println("3. Albums Management");
+            System.out.println("4. Playlist Management");
+            System.out.println("5. Users Management");
+            System.out.println("0. Logout");
 
-        System.out.println("\n=== ADMIN DASHBOARD ===");
-        System.out.println("1. Songs Management");
-        System.out.println("2. Artists Management");
-        System.out.println("3. Albums Management");
-        System.out.println("4. Users Management");
-        System.out.println("0. Back");
+            int choice = promptForInt("Choice: ");
 
-        int choice = promptForInt("Choice: " );
-
-        switch (choice) {
-            case 1 -> {
-                clearScreen();
-                songView.handleMenu();
+            switch (choice) {
+                case 1 -> {
+                    clearScreen();
+                    songView.handleMenu();
+                }
+                case 2 -> {
+                    clearScreen();
+                    artistView.handleMenu();
+                }
+                case 3 -> {
+                    clearScreen();
+                    albumView.handleMenu();
+                }
+                case 4 -> {
+                    clearScreen();
+                    playlistView.handleMenu();
+                }
+                case 5 -> {
+                    clearScreen();
+                    userView.handleMenu();
+                }
+                case 0 -> {
+                    return;
+                }
+                default -> {
+                    System.out.println("Invalid choice. Please try again.");
+                    pressEnterToContinue();
+                }
             }
-            case 2 -> {
-                clearScreen();
-                artistView.handleMenu();
-            }
-            case 3 -> {
-                clearScreen();
-                albumView.handleMenu();
-            }
-            case 4 -> {
-                clearScreen();
-                userView.handleMenu();
-            }
-            case 0 -> { return; }
         }
     }
 

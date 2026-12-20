@@ -104,8 +104,12 @@ public class AlbumView {
         existingAlbum.setYear(year);
         existingAlbum.setArtistId(artistId);
 
-        albumService.updateAlbum(id, name, year, artistId);
-        System.out.println("Album updated successfully.");
+        boolean updated = albumService.updateAlbum(id, name, year, artistId);
+        if (updated) {
+            System.out.println("Album updated successfully.");
+        } else {
+            System.out.println("Album update failed.");
+        }
     }
 
     public void promptDeleteAlbum() {
@@ -117,7 +121,7 @@ public class AlbumView {
         if (deleted) {
             System.out.println("Album ID " + id + " deleted successfully!");
         } else {
-            System.out.println("No album deleted (check ID or input).");
+            System.out.println("No album deleted (check ID or linked songs).");
         }
     }
 

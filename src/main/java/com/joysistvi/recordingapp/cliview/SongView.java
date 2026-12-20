@@ -103,17 +103,12 @@ public class SongView {
         String length = promptOptionalString("Length (e.g. 03:45)", existingSong.getLength());
         int albumId = promptOptionalInt("Album ID", existingSong.getAlbumId());
 
-        // Kung individual parameters ang tinatanggap ng songService.updateSong mo:
-        songService.updateSong(id, title, genre, length, albumId);
-
-        // O kung Song object ang tinatanggap ng songService.updateSong mo:
-        // existingSong.setTitle(title);
-        // existingSong.setGenre(genre);
-        // existingSong.setLength(length);
-        // existingSong.setAlbumId(albumId);
-        // songService.updateSong(existingSong);
-
-        System.out.println("Song updated successfully.");
+        boolean updated = songService.updateSong(id, title, genre, length, albumId);
+        if (updated) {
+            System.out.println("Song updated successfully.");
+        } else {
+            System.out.println("Song update failed.");
+        }
     }
 
     public void promptSearchSongs() {

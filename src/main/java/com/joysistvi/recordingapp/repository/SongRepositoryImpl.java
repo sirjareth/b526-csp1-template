@@ -22,7 +22,8 @@ public class SongRepositoryImpl implements SongRepository {
         String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name " +
                 "FROM songs s " +
                 "JOIN albums al ON s.album_id = al.id " +
-                "WHERE s.is_archived = 0 " +
+                "JOIN artists ar ON al.artist_id = ar.id " +
+                "WHERE s.is_archived = 0 AND al.is_archived = 0 AND ar.is_archived = 0 " +
                 "ORDER BY s.id ASC";
 
         try (Connection conn = dbConnection.connect();
@@ -94,7 +95,7 @@ public class SongRepositoryImpl implements SongRepository {
 
     @Override
     public boolean update(Song song) {
-        String query = "UPDATE songs SET title = ?, genre = ?, length = ?, album_id = ? WHERE id = ?";
+        String query = "UPDATE songs SET title = ?, genre = ?, length = ?, album_id = ? WHERE id = ? AND is_archived = 0";
 
         try (Connection conn = dbConnection.connect();
              PreparedStatement prep = conn.prepareStatement(query)) {
@@ -162,7 +163,8 @@ public class SongRepositoryImpl implements SongRepository {
         String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name " +
                 "FROM songs s " +
                 "JOIN albums al ON s.album_id = al.id " +
-                "WHERE s.is_archived = 0 AND s.title LIKE ? " +
+                "JOIN artists ar ON al.artist_id = ar.id " +
+                "WHERE s.is_archived = 0 AND al.is_archived = 0 AND ar.is_archived = 0 AND s.title LIKE ? " +
                 "ORDER BY s.id ASC";
 
         try (Connection conn = dbConnection.connect();
@@ -190,7 +192,10 @@ public class SongRepositoryImpl implements SongRepository {
     // Sa SongRepositoryImpl (JDBC)
     @Override
     public Song findById(int id) {
-        String sql = "SELECT * FROM songs WHERE id = ?";
+        String sql = "SELECT s.* FROM songs s " +
+                "JOIN albums al ON s.album_id = al.id " +
+                "JOIN artists ar ON al.artist_id = ar.id " +
+                "WHERE s.id = ? AND s.is_archived = 0 AND al.is_archived = 0 AND ar.is_archived = 0";
         try (Connection conn = dbConnection.connect();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 

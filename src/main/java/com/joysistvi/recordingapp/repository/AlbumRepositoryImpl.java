@@ -22,7 +22,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
         String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name " +
                 "FROM albums a " +
                 "JOIN artists ar ON a.artist_id = ar.id " +
-                "WHERE a.is_archived = 0 " +
+                "WHERE a.is_archived = 0 AND ar.is_archived = 0 " +
                 "ORDER BY a.id ASC";
 
         try (Connection conn = dbConnection.connect();
@@ -91,7 +91,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
 
     @Override
     public boolean update(Album album) {
-        String query = "UPDATE albums SET name = ?, year = ?, artist_id = ? WHERE id = ?";
+        String query = "UPDATE albums SET name = ?, year = ?, artist_id = ? WHERE id = ? AND is_archived = 0";
 
         try (Connection conn = dbConnection.connect();
              PreparedStatement prep = conn.prepareStatement(query)) {
@@ -117,7 +117,11 @@ public class AlbumRepositoryImpl implements AlbumRepository {
             prep.setInt(1, id);
             return prep.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("Repository Error (deleteById): " + e.getMessage());
+            if (e.getErrorCode() == 1451) {
+                System.out.println("Cannot delete album: songs are still linked to it. Archive or delete those songs first.");
+            } else {
+                System.out.println("Repository Error (deleteById): " + e.getMessage());
+            }
             return false;
         }
     }
@@ -158,7 +162,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
         String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name " +
                 "FROM albums a " +
                 "JOIN artists ar ON a.artist_id = ar.id " +
-                "WHERE a.is_archived = 0 AND a.name LIKE ? " +
+                "WHERE a.is_archived = 0 AND ar.is_archived = 0 AND a.name LIKE ? " +
                 "ORDER BY a.id ASC";
 
         try (Connection conn = dbConnection.connect();
@@ -186,7 +190,9 @@ public class AlbumRepositoryImpl implements AlbumRepository {
     // Sa AlbumRepositoryImpl (JDBC)
     @Override
     public Album findById(int id) {
-        String sql = "SELECT * FROM albums WHERE id = ?"; // i-adjust ayon sa table/column names mo
+        String sql = "SELECT a.* FROM albums a " +
+                "JOIN artists ar ON a.artist_id = ar.id " +
+                "WHERE a.id = ? AND a.is_archived = 0 AND ar.is_archived = 0";
         try (Connection conn = dbConnection.connect();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
