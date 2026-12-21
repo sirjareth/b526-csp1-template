@@ -16,6 +16,12 @@ public class Playlist {
         this.archived = archived;
     }
 
+    public Playlist(int id, String name, int userId) {
+        this.id = id;
+        this.name = name;
+        this.userId = userId;
+    }
+
     public Playlist(String name, int userId) {
         this.name = name;
         this.userId = userId;

@@ -54,7 +54,7 @@ public class App {
         // 4. Wire Playlist (Repository -> Service -> View)
         PlaylistRepository playlistRepository = new PlaylistRepositoryImpl(db);
         PlaylistService playlistService = new PlaylistServiceImpl(playlistRepository);
-        PlaylistView playlistView = new PlaylistView(playlistService, scanner);
+        PlaylistView playlistView = new PlaylistView(playlistService, songService, scanner);
 
         // 5. Wire User (Repository -> Service -> View)
         UserRepository userRepository = new UserRepositoryImpl(db);
@@ -114,11 +114,11 @@ public class App {
                 }
                 case 3 -> {
                     clearScreen();
-                    //playlistView.handleMenu(currentUser.getId());
+                    playlistView.handleUserMenu(currentUser.getId());
                 }
                 case 4 -> {
                     clearScreen();
-                    //playlistView.handleManageSongsInPlaylist(currentUser.getId());
+                    playlistView.handleManageSongsInPlaylist(currentUser.getId());
                 }
                 case 0 -> {
                     clearScreen();
@@ -139,8 +139,7 @@ public class App {
             System.out.println("1. Songs Management");
             System.out.println("2. Artists Management");
             System.out.println("3. Albums Management");
-            System.out.println("4. Playlist Management");
-            System.out.println("5. Users Management");
+            System.out.println("4. Users Management");
             System.out.println("0. Logout");
 
             int choice = promptForInt("Choice: ");
@@ -158,11 +157,8 @@ public class App {
                     clearScreen();
                     albumView.handleMenu();
                 }
+
                 case 4 -> {
-                    clearScreen();
-                    playlistView.handleMenu();
-                }
-                case 5 -> {
                     clearScreen();
                     userView.handleMenu();
                 }
@@ -322,5 +318,9 @@ View
   ↓
 User
 
+
+5 Entities
+
+Lauren -> User's Entity
 
  */
