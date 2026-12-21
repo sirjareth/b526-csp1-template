@@ -1,152 +1,417 @@
-# jose
+# 🎵 RecordingStudioConsoleApp
 
-`jose` is a JavaScript module for JSON Object Signing and Encryption, providing support for JSON Web Tokens (JWT), JSON Web Signature (JWS), JSON Web Encryption (JWE), JSON Web Key (JWK), JSON Web Key Set (JWKS), and more. The module is designed to work across various Web-interoperable runtimes including Node.js, browsers, Cloudflare Workers, Deno, Bun, and others.
+A Java console application for managing a recording studio's catalog of **artists, albums, songs, users, and playlists**. Built with **JDBC and MySQL** using a clean **3-tier architecture**, and designed as a progressive teaching project for learning database programming in Java.
 
-## Sponsor
+---
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/panva/jose/HEAD/sponsor/Auth0byOkta_dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/panva/jose/HEAD/sponsor/Auth0byOkta_light.png">
-  <img height="65" align="left" alt="Auth0 by Okta" src="https://raw.githubusercontent.com/panva/jose/HEAD/sponsor/Auth0byOkta_light.png">
-</picture>
+## Table of Contents
 
-If you want to quickly add JWT authentication to JavaScript apps, feel free to check out Auth0's JavaScript SDK and free plan. [Create an Auth0 account; it's free!][sponsor-auth0]<br><br>
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Database Design](#database-design)
+- [Use Cases](#use-cases)
+- [Getting Started](#getting-started)
+- [Running the App](#running-the-app)
+- [Sample Usage](#sample-usage)
+- [Design Decisions](#design-decisions)
+- [Learning Path (3-Day Plan)](#learning-path-3-day-plan)
+- [Troubleshooting](#troubleshooting)
+- [Author](#author)
 
-## [💗 Help the project](https://github.com/sponsors/panva)
+---
 
-Support from the community to continue maintaining and improving this module is welcome. If you find the module useful, please consider supporting the project by [becoming a sponsor](https://github.com/sponsors/panva).
+## Features
 
-## Dependencies: 0
+- **Full CRUD** for Artists, Albums, Songs, and Playlists
+- **One playlist per user** (1:1 relationship, enforced by a `UNIQUE` constraint on `playlists.user_id`)
+- **Soft delete (archive / restore)** for Songs, so data is never lost by accident
+- **Search** by keyword (Songs, Artists, Albums)
+- **Login and registration** with BCrypt password hashing
+- **Role-based access control**:
+  - `USER`: browse the catalog, search songs, and manage their own playlist
+  - `ADMIN`: everything a user can do, plus manage Artists, Albums, Songs, and Users
+- **Many-to-many playlists**: add and remove songs in a playlist
+- **User-friendly console UX**:
+  - Descriptive error messages (for example, "No song found with ID 5. Please check the ID and try again.")
+  - Press **Enter to keep the current value** when updating
+  - **Y/N confirmation** before destructive actions
+  - The list is **re-displayed after every create, update, or delete**
+- **SQL injection safe**: every query uses `PreparedStatement`
 
-`jose` has no dependencies and it exports tree-shakeable ESM[^cjs].
+---
 
-## Documentation
+## Tech Stack
 
-`jose` is distributed via [npmjs.com](https://www.npmjs.com/package/jose), [jsr.io](https://jsr.io/@panva/jose), [jsdelivr.com](https://www.jsdelivr.com/package/npm/jose), and [github.com](https://github.com/panva/jose).
+| Area | Technology |
+|---|---|
+| Language | Java 17 |
+| Database | MySQL 8.x |
+| Data access | JDBC (`PreparedStatement`, try-with-resources) |
+| Build tool | Maven |
+| Password hashing | jBCrypt (`org.mindrot:jbcrypt`) |
+| IDE (recommended) | IntelliJ IDEA |
 
-**`example`** ESM import[^cjs]
+---
 
-```js
-import * as jose from 'jose'
+## Architecture
+
+The app follows a **3-tier architecture** with a strict one-way flow:
+
+```
+┌──────────────────────┐
+│  Presentation Tier   │   Views: Scanner input, System.out output
+└──────────┬───────────┘
+           │ calls
+┌──────────▼───────────┐
+│     Service Tier     │   Business logic and validation
+└──────────┬───────────┘
+           │ calls
+┌──────────▼───────────┐
+│  Data Access Tier    │   Repositories: JDBC and SQL only
+└──────────┬───────────┘
+           │
+        ┌──▼──┐
+        │MySQL│
+        └─────┘
 ```
 
-### JSON Web Tokens (JWT)
+| Tier | Responsibility | Must **not** |
+|---|---|---|
+| **Presentation** | Show menus, read input, display results and messages | Contain SQL or business rules |
+| **Service** | Validate data, enforce rules, coordinate repositories | Read input or print UI messages |
+| **Repository** | Run SQL through JDBC, map rows to objects | Print messages or validate business rules |
 
-The `jose` module supports JSON Web Tokens (JWT) and provides functionality for signing and verifying tokens, as well as their JWT Claims Set validation.
+The **model** package (plain Java objects) and **config** package (database connection) are shared by all tiers.
 
-- [JWT Claims Set Validation & Signature Verification](docs/jwt/verify/functions/jwtVerify.md) using the `jwtVerify` function
-  - [Using a remote JSON Web Key Set (JWKS)](docs/jwks/remote/functions/createRemoteJWKSet.md)
-  - [Using a local JSON Web Key Set (JWKS)](docs/jwks/local/functions/createLocalJWKSet.md)
-- [Signing](docs/jwt/sign/classes/SignJWT.md) using the `SignJWT` class
-- Utility functions
-  - [Decoding Token's Protected Header](docs/util/decode_protected_header/functions/decodeProtectedHeader.md)
-  - [Decoding JWT Claims Set](docs/util/decode_jwt/functions/decodeJwt.md) prior to its validation
+**Key principles applied:** Separation of Concerns, DRY, composition over inheritance (constructor injection), and programming to interfaces.
 
-### Encrypted JSON Web Tokens
+---
 
-The `jose` module supports encrypted JSON Web Tokens and provides functionality for encrypting and decrypting tokens, as well as their JWT Claims Set validation.
+## Project Structure
 
-- [Decryption & JWT Claims Set Validation](docs/jwt/decrypt/functions/jwtDecrypt.md) using the `jwtDecrypt` function
-- [Encryption](docs/jwt/encrypt/classes/EncryptJWT.md) using the `EncryptJWT` class
-- Utility functions
-  - [Decoding Token's Protected Header](docs/util/decode_protected_header/functions/decodeProtectedHeader.md)
+```
+RecordingStudioConsoleApp
+├── pom.xml
+├── database
+│   └── schema.sql
+└── src/main/java/com/joysistvi/recordingapp
+    ├── App.java                      # Entry point: wires the tiers together
+    ├── config
+    │   └── DbConnection.java         # Database connection settings
+    ├── model
+    │   ├── Artist.java
+    │   ├── Album.java
+    │   ├── Song.java
+    │   ├── Playlist.java
+    │   └── User.java
+    ├── presentation                  # Tier 1
+    │   ├── ArtistView.java
+    │   ├── AlbumView.java
+    │   ├── SongView.java
+    │   ├── PlaylistView.java
+    │   └── UserView.java
+    ├── service                       # Tier 2
+    │   ├── ArtistService.java        (interface)
+    │   ├── ArtistServiceImpl.java
+    │   └── ...                       (same pattern for each entity)
+    └── repository                    # Tier 3
+        ├── ArtistRepository.java     (interface)
+        ├── ArtistRepositoryImpl.java
+        └── ...                       (same pattern for each entity)
+```
 
-### Key Utilities
+---
 
-The `jose` module supports importing, exporting, and generating keys and secrets in various formats, including PEM formats like SPKI, X.509 certificate, and PKCS #8, as well as JSON Web Key (JWK).
+## Database Design
 
-- Key Import Functions
-  - [JWK Import](docs/key/import/functions/importJWK.md)
-  - [Public Key Import (SPKI)](docs/key/import/functions/importSPKI.md)
-  - [Public Key Import (X.509 Certificate)](docs/key/import/functions/importX509.md)
-  - [Private Key Import (PKCS #8)](docs/key/import/functions/importPKCS8.md)
-  - [Raw Public Key Import](docs/key/import/functions/importRawPublic.md)
-  - [Raw Private Seed Import](docs/key/import/functions/importRawSeed.md)
-- Key and Secret Generation Functions
-  - [Asymmetric Key Pair Generation](docs/key/generate_key_pair/functions/generateKeyPair.md)
-  - [Symmetric Secret Generation](docs/key/generate_secret/functions/generateSecret.md)
-- Key Export Functions
-  - [JWK Export](docs/key/export/functions/exportJWK.md)
-  - [Private Key Export](docs/key/export/functions/exportPKCS8.md)
-  - [Public Key Export](docs/key/export/functions/exportSPKI.md)
+**Database name:** `recording_studio`
 
-### JSON Web Signature (JWS)
+### Entity relationships
 
-The `jose` module supports digital signature and MAC computation and validation over arbitrary JWS Payloads using the JWS Compact Serialization and the flattened and general JWS JSON Serialization syntaxes ([RFC 7515, Section 7](https://www.rfc-editor.org/info/rfc7515/#section-7)).
+- An **Artist** creates many **Albums**
+- An **Album** contains many **Songs**
+- A **User** has one **Playlist** (1:1)
+- A **Playlist** contains many **Songs** (many-to-many through `playlist_songs`)
 
-- Signing - [Compact](docs/jws/compact/sign/classes/CompactSign.md), [Flattened JSON](docs/jws/flattened/sign/classes/FlattenedSign.md), [General JSON](docs/jws/general/sign/classes/GeneralSign.md)
-- Verification - [Compact](docs/jws/compact/verify/functions/compactVerify.md), [Flattened JSON](docs/jws/flattened/verify/functions/flattenedVerify.md), [General JSON](docs/jws/general/verify/functions/generalVerify.md)
-  - [Using a remote JSON Web Key Set (JWKS)](docs/jwks/remote/functions/createRemoteJWKSet.md)
-  - [Using a local JSON Web Key Set (JWKS)](docs/jwks/local/functions/createLocalJWKSet.md)
-- Utility functions
-  - [Decoding Token's Protected Header](docs/util/decode_protected_header/functions/decodeProtectedHeader.md)
+```mermaid
+erDiagram
+    ARTISTS ||--o{ ALBUMS : creates
+    ALBUMS ||--o{ SONGS : contains
+    USERS ||--o| PLAYLISTS : "has one"
+    PLAYLISTS ||--o{ PLAYLIST_SONGS : contains
+    SONGS ||--o{ PLAYLIST_SONGS : "appears in"
 
-### JSON Web Encryption (JWE)
+    ARTISTS {
+        int id PK
+        varchar name
+    }
+    ALBUMS {
+        int id PK
+        varchar name
+        int year
+        int artist_id FK
+    }
+    SONGS {
+        int id PK
+        varchar title
+        varchar genre
+        varchar length
+        int album_id FK
+        boolean is_archived
+    }
+    USERS {
+        int id PK
+        varchar username
+        varchar password
+        varchar email
+        varchar role
+        timestamp created_at
+    }
+    PLAYLISTS {
+        int id PK
+        varchar name
+        timestamp date_created
+        int user_id FK
+    }
+    PLAYLIST_SONGS {
+        int playlist_id PK
+        int song_id PK
+    }
+```
 
-The `jose` module supports encryption and authenticated decryption of arbitrary plaintext using the JWE Compact Serialization and the flattened and general JWE JSON Serialization syntaxes ([RFC 7516, Section 7](https://www.rfc-editor.org/info/rfc7516/#section-7)).
+### Tables
 
-- Encryption - [Compact](docs/jwe/compact/encrypt/classes/CompactEncrypt.md), [Flattened JSON](docs/jwe/flattened/encrypt/classes/FlattenedEncrypt.md), [General JSON](docs/jwe/general/encrypt/classes/GeneralEncrypt.md)
-- Decryption - [Compact](docs/jwe/compact/decrypt/functions/compactDecrypt.md), [Flattened JSON](docs/jwe/flattened/decrypt/functions/flattenedDecrypt.md), [General JSON](docs/jwe/general/decrypt/functions/generalDecrypt.md)
-- Utility functions
-  - [Decoding Token's Protected Header](docs/util/decode_protected_header/functions/decodeProtectedHeader.md)
+| Table | Columns |
+|---|---|
+| `artists` | `id`, `name` |
+| `albums` | `id`, `name`, `year`, `artist_id` (FK) |
+| `songs` | `id`, `title`, `genre`, `length` (text, e.g. `3:45`), `album_id` (FK), `is_archived` (default `FALSE`) |
+| `users` | `id`, `username` (unique), `password` (BCrypt hash), `email` (unique), `role` (`USER` or `ADMIN`, default `USER`), `created_at` |
+| `playlists` | `id`, `name`, `date_created`, `user_id` (FK, **UNIQUE**, which enforces the 1:1 relationship with `users`) |
+| `playlist_songs` | `playlist_id` (FK), `song_id` (FK), composite primary key, `ON DELETE CASCADE` |
 
-### Other
+---
 
-The following are additional features and utilities provided by the `jose` module:
+## Use Cases
 
-- [Calculating JWK Thumbprint](docs/jwk/thumbprint/functions/calculateJwkThumbprint.md)
-- [Calculating JWK Thumbprint URI](docs/jwk/thumbprint/functions/calculateJwkThumbprintUri.md)
-- [Verification using a JWK Embedded in a JWS Header](docs/jwk/embedded/functions/EmbeddedJWK.md)
-- [Unsecured JWT](docs/jwt/unsecured/classes/UnsecuredJWT.md)
-- [JOSE Errors](docs/util/errors/README.md)
+**Both actors:** Login
 
-## Supported Runtimes
+**User:**
+- Register Account
+- Browse Artists, Albums, and Songs
+- Search Songs
+- Manage Own Playlist
+- Add / Remove Songs in Playlist
 
-The `jose` module is compatible with JavaScript runtimes that support the utilized Web API globals and standard built-in objects or are Node.js.
+**Admin:**
+- Manage Artists
+- Manage Albums
+- Manage Songs (including archive and restore)
+- Manage Users
 
-The following runtimes are supported _(this is not an exhaustive list)_:
+> Self-registration always creates an account with role `USER`. Admin accounts are created manually in the database (see below).
 
-- [Bun](https://github.com/panva/jose/issues/471)
-- [Browsers](https://github.com/panva/jose/issues/263)
-- [Cloudflare Workers](https://github.com/panva/jose/issues/265)
-- [Deno](https://github.com/panva/jose/issues/266)
-- [Electron](https://github.com/panva/jose/issues/264)
-- [Node.js](https://github.com/panva/jose/issues/262)
+---
 
-Please note that certain algorithms may not be available depending on the runtime used. You can find a list of available algorithms for each runtime in the specific issue links provided above.
+## Getting Started
 
-## Supported Versions
+### Prerequisites
 
-| Version                                         | Security Fixes 🔑 | Other Bug Fixes 🐞 | New Features ⭐ | Runtime and Module type         |
-| ----------------------------------------------- | ----------------- | ------------------ | --------------- | ------------------------------- |
-| [v6.x](https://github.com/panva/jose/tree/v6.x) | [Security Policy] | ✅                 | ✅              | Universal[^universal] ESM[^cjs] |
+- **JDK 17** or newer
+- **MySQL 8.x** running locally
+- **Maven 3.8+** (or use the one bundled with IntelliJ IDEA)
+- Git
 
-## Specifications
+### 1. Clone the repository
 
-<details>
-<summary>Details</summary>
+```bash
+git clone https://github.com/<your-username>/RecordingStudioConsoleApp.git
+cd RecordingStudioConsoleApp
+```
 
-- JSON Web Signature (JWS) - [RFC7515](https://www.rfc-editor.org/info/rfc7515/)
-- JSON Web Encryption (JWE) - [RFC7516](https://www.rfc-editor.org/info/rfc7516/)
-- JSON Web Key (JWK) - [RFC7517](https://www.rfc-editor.org/info/rfc7517/)
-- JSON Web Algorithms (JWA) - [RFC7518](https://www.rfc-editor.org/info/rfc7518/)
-- JSON Web Token (JWT) - [RFC7519](https://www.rfc-editor.org/info/rfc7519/)
-- JSON Web Key Thumbprint - [RFC7638](https://www.rfc-editor.org/info/rfc7638/)
-- JSON Web Key Thumbprint URI - [RFC9278](https://www.rfc-editor.org/info/rfc9278/)
-- JWS Unencoded Payload Option - [RFC7797](https://www.rfc-editor.org/info/rfc7797/)
-- CFRG Elliptic Curve ECDH and Signatures - [RFC8037](https://www.rfc-editor.org/info/rfc8037/)
-- Fully-Specified Algorithms for JOSE - [RFC9864](https://www.rfc-editor.org/info/rfc9864/)
-- ML-DSA for JOSE - [RFC9964](https://www.rfc-editor.org/info/rfc9964/)
+### 2. Create the database
 
-The algorithm implementations in `jose` have been tested using test vectors from their respective specifications as well as [RFC7520](https://www.rfc-editor.org/info/rfc7520/).
+Run the script in MySQL Workbench or the MySQL CLI:
 
-</details>
+```bash
+mysql -u root -p < database/schema.sql
+```
 
-[sponsor-auth0]: https://a0.to/signup/panva
-[WebCryptoAPI]: https://w3c.github.io/webcrypto/
-[Fetch API]: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
-[Security Policy]: https://github.com/panva/jose/security/policy
+This creates the `recording_studio` database, all tables, and some sample artists, albums, and songs.
 
-[^cjs]: CJS style `let jose = require('jose')` is possible in Node.js versions where the `require(esm)` feature is enabled by default (^20.19.0 || ^22.12.0 || >= 23.0.0).
+### 3. Configure the connection
 
-[^universal]: Assumes runtime support of [WebCryptoAPI][] and [Fetch API][]
+Open `src/main/java/com/joysistvi/recordingapp/config/DbConnection.java` and update the credentials:
+
+```java
+private static final String URL = "jdbc:mysql://localhost:3306/recording_studio";
+private static final String USER = "root";
+private static final String PASSWORD = "your_password_here";
+```
+
+> ⚠️ Never commit real passwords to GitHub. Keep your local credentials out of version control, or load them from environment variables.
+
+### 4. Create an admin account (optional)
+
+1. Run the app and register a normal account.
+2. Promote it in MySQL:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE username = 'your_username';
+```
+
+---
+
+## Running the App
+
+### Option A: From IntelliJ IDEA
+
+1. Open the project and let Maven import the dependencies.
+2. Run `App.java`.
+3. (Optional) To enable screen clearing, turn on **Run Configuration → Modify options → Emulate terminal in output console**.
+
+### Option B: From the terminal (runnable JAR)
+
+The project uses the **Maven Shade Plugin** to bundle the MySQL driver into one jar.
+
+```bash
+mvn clean package
+java -jar target/RecordingStudioConsoleApp-1.0-SNAPSHOT.jar
+```
+
+> Running with `mvn exec:java` can fail with `No suitable driver found`, because the plugin uses an isolated classloader. Use the shaded jar instead.
+
+### Option C: Build the jar with IntelliJ Artifacts
+
+This method builds a runnable `.jar` directly from IntelliJ, without Maven.
+
+#### Step 1: Create the artifact
+
+1. Go to **File → Project Structure → Artifacts**.
+2. Click **+ (Add) → JAR → From modules with dependencies**.
+3. Under **Main Class**, select `App` (the class that contains the `main()` method).
+4. Leave the other settings as default, then click **OK**.
+5. Click **Apply**, then **OK**.
+
+#### Step 2: Build the artifact
+
+1. Go to **Build → Build Artifacts**.
+2. Select your artifact (for example, `RecordingStudioCliApp:jar`) and click **Build**.
+3. Wait for the progress bar at the bottom right of IntelliJ to finish.
+
+#### Step 3: Find the artifact folder name
+
+Open a terminal (the IntelliJ Terminal tab works) in your project's root folder, then list the contents of `out\artifacts`:
+
+```powershell
+dir out\artifacts
+```
+
+The folder name shown is your artifact folder (for example, `RecordingStudioCliApp_jar`).
+
+> The folder name matches your artifact name, with `:jar` shown as `_jar`.
+
+#### Step 4: Go into the artifact folder
+
+Use a **relative path** (do not start with `\`):
+
+```powershell
+cd out\artifacts\RecordingStudioCliApp_jar
+dir
+```
+
+The `dir` command shows the `.jar` file inside (for example, `RecordingStudioCliApp.jar`).
+
+> **Common mistake:** `cd \out\artifacts\...` starts with a backslash, which means "from the root of the drive" (`C:\`), so the path is not found. Remove the leading `\`.
+
+#### Step 5: Run the jar
+
+```powershell
+java -jar RecordingStudioCliApp.jar
+```
+
+Use the exact `.jar` filename shown by `dir`.
+
+#### Notes
+
+- Run these commands from your project root so the relative paths work.
+- Rebuild the artifact (**Build → Build Artifacts → Rebuild**) every time you change the code, otherwise the jar will run the old version.
+- Make sure MySQL is running and the credentials in `DbConnection.java` are correct before running.
+
+---
+
+## Sample Usage
+
+```
+===== Welcome to Recording Studio =====
+1. Login
+2. Register
+0. Exit
+Choose: 1
+
+===== Songs =====
+1. View all songs
+2. Search song
+3. Add song              (Admin only)
+4. Update song           (Admin only)
+5. Archive song          (Admin only)
+6. Restore song          (Admin only)
+7. View archived songs   (Admin only)
+0. Back
+
+----- Update Song -----
+ID    Title                     Genre           Length   Album
+1     Ligaya                    OPM Rock        4:40     Cutterpillow
+Song ID to update: 1
+New Title [Ligaya] (Enter to keep):
+```
+
+---
+
+## Design Decisions
+
+- **Role stored as `VARCHAR`** (`USER` or `ADMIN`) instead of a boolean or enum to keep the code simple and beginner-friendly.
+- **Soft delete for songs** (`is_archived`) so playlists and history are not broken by a delete.
+- **BCrypt for passwords**: plain-text passwords are never stored.
+- **Service owns validation, View owns messages**: services stay silent and return results, so the user never sees the same error twice.
+- **Repositories never print success messages**: they only log SQL errors.
+- **Interfaces for services and repositories** so implementations can be swapped (for example, for testing).
+- **Song `length` stored as text** (for example, `3:45`) for simplicity.
+
+---
+
+## Learning Path (3-Day Plan)
+
+The project is built progressively in a 3-day class (3 hours per day: about 1 hour of discussion and demo, then 2 hours of hands-on activity).
+
+| Day | Topic | Student Activity |
+|---|---|---|
+| **1** | JDBC fundamentals: everything inside `Main` (connect, `printAllSongs()`, `createSong()`) | Finish Songs CRUD: update, archive, restore, search, view archived |
+| **2** | 3-tier architecture: refactor `Main` into Presentation, Service, and Repository tiers | Build Artist CRUD and Album CRUD using the same structure |
+| **3** | Complete the application: Users, Playlists, login, role-based dashboard | Integrate all modules, apply search and archive consistently, final testing |
+
+**Goal:** by the end, students understand JDBC and SQL first, then see why architecture matters, then scale it into a complete application.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `No suitable driver found for jdbc:mysql://...` | Run the shaded jar (`java -jar target/...jar`), not `mvn exec:java` |
+| `Access denied for user 'root'` | Check the `USER` and `PASSWORD` values in `DbConnection.java` |
+| `Unknown database 'recording_studio'` | Run `database/schema.sql` first |
+| `Communications link failure` | Make sure the MySQL server is running on port 3306 |
+| Screen does not clear in IntelliJ | Enable **Emulate terminal in output console** in the Run Configuration |
+| `mvn` is not recognized (Windows) | Add Maven's `bin` folder to the `PATH` environment variable and reopen the terminal |
+
+---
+
+## Author
+
+**Jareth Ronquillo**
+Full Stack Web Developer and Java Instructor, Joysis Tech Voc Inc.
+
+Built as a teaching project for the Programming (Java) NC III track.
