@@ -89,7 +89,7 @@ public class AlbumView {
         System.out.println("\n=== UPDATE Album ===");
         displayAllAlbums();
         int id = promptForInt("Enter Album ID to update: ");
-        Album existingAlbum = albumService.findById(id);
+        Album existingAlbum = albumService.getAlbumById(id);
 
         if (existingAlbum == null) {
             System.out.println("Album with ID " + id + " not found.");
@@ -140,8 +140,7 @@ public class AlbumView {
 
     public void promptRestoreAlbum() {
         System.out.println("\n=== RESTORE Album ===");
-        List<Album> archivedAlbums = albumService.getAllArchivedAlbums();
-        printAlbumTable("\n----- Archived Albums -----", archivedAlbums, "No archived albums found.");
+        List<Album> archivedAlbums = displayArchivedAlbums();
 
         if (archivedAlbums == null || archivedAlbums.isEmpty()) {
             return;
@@ -154,6 +153,12 @@ public class AlbumView {
         } else {
             System.out.println("No archived album restored (check ID or input).");
         }
+    }
+
+    public List<Album> displayArchivedAlbums() {
+        List<Album> archivedAlbums = albumService.getAllArchivedAlbums();
+        printAlbumTable("\n----- Archived Albums -----", archivedAlbums, "No archived albums found.");
+        return archivedAlbums;
     }
 
     public void promptSearchAlbums() {

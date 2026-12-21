@@ -19,7 +19,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
     @Override
     public List<Album> findAllActive() {
         List<Album> albums = new ArrayList<>();
-        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name " +
+        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name, a.is_archived " +
                 "FROM albums a " +
                 "JOIN artists ar ON a.artist_id = ar.id " +
                 "WHERE a.is_archived = 0 AND ar.is_archived = 0 " +
@@ -35,7 +35,8 @@ public class AlbumRepositoryImpl implements AlbumRepository {
                         rs.getString("name"),
                         rs.getInt("year"),
                         rs.getInt("artist_id"),
-                        rs.getString("artist_name")
+                        rs.getString("artist_name"),
+                        rs.getBoolean("is_archived")
                 ));
             }
         } catch (SQLException e) {
@@ -47,7 +48,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
     @Override
     public List<Album> findAllArchived() {
         List<Album> albums = new ArrayList<>();
-        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name " +
+        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name, a.is_archived " +
                 "FROM albums a " +
                 "JOIN artists ar ON a.artist_id = ar.id " +
                 "WHERE a.is_archived = 1 " +
@@ -63,7 +64,8 @@ public class AlbumRepositoryImpl implements AlbumRepository {
                         rs.getString("name"),
                         rs.getInt("year"),
                         rs.getInt("artist_id"),
-                        rs.getString("artist_name")
+                        rs.getString("artist_name"),
+                        rs.getBoolean("is_archived")
                 ));
             }
         } catch (SQLException e) {
@@ -159,7 +161,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
     @Override
     public List<Album> searchByName(String keyword) {
         List<Album> albums = new ArrayList<>();
-        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name " +
+        String query = "SELECT a.id, a.name, a.year, a.artist_id, ar.name AS artist_name, a.is_archived " +
                 "FROM albums a " +
                 "JOIN artists ar ON a.artist_id = ar.id " +
                 "WHERE a.is_archived = 0 AND ar.is_archived = 0 AND a.name LIKE ? " +
@@ -177,7 +179,8 @@ public class AlbumRepositoryImpl implements AlbumRepository {
                             rs.getString("name"),
                             rs.getInt("year"),
                             rs.getInt("artist_id"),
-                            rs.getString("artist_name")
+                            rs.getString("artist_name"),
+                            rs.getBoolean("is_archived")
                     ));
                 }
             }
@@ -204,6 +207,7 @@ public class AlbumRepositoryImpl implements AlbumRepository {
                     album.setName(rs.getString("name"));
                     album.setYear(rs.getInt("year"));
                     album.setArtistId(rs.getInt("artist_id"));
+                    album.setArchived(rs.getBoolean("is_archived"));
 
                     return album;
                 }
