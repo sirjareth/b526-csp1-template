@@ -70,6 +70,12 @@ public class SongView {
         printSongListTable("----- Active Songs -----", songService.getAllActiveSongs());
     }
 
+    public List<Song> displayArchivedSongs() {
+        List<Song> archivedSongs = songService.getAllArchivedSongs();
+        printSongListTable("----- Archived Songs -----", archivedSongs);
+        return archivedSongs;
+    }
+
     public void promptCreateSong() {
         System.out.println("\n--- Create Song ---");
         System.out.print("Enter song title: ");
@@ -91,7 +97,7 @@ public class SongView {
         System.out.println("\n=== UPDATE SONG ===");
         displayAllSongs();
         int id = promptForInt("Enter Song ID to update: ");
-        Song existingSong = songService.findById(id);
+        Song existingSong = songService.getSongById(id);
 
         if (existingSong == null) {
             System.out.println("Song with ID " + id + " not found.");
@@ -120,6 +126,7 @@ public class SongView {
 
     public void promptArchiveSong() {
         System.out.println("\n--- Archive Song ---");
+        displayAllSongs();
         int id = promptForInt("Enter song ID to archive: ");
         if (songService.archiveSong(id)) {
             System.out.println("Song archived successfully.");
@@ -130,12 +137,11 @@ public class SongView {
 
     public void promptRestoreSong() {
         System.out.println("\n--- Restore Song ---");
-        List<Song> archived = songService.getAllArchivedSongs();
+        List<Song> archived = displayArchivedSongs();
         if (archived.isEmpty()) {
             System.out.println("No archived songs found.");
             return;
         }
-        printSongListTable("----- Archived Songs -----", archived);
         int id = promptForInt("Enter song ID to restore: ");
         if (songService.restoreSong(id)) {
             System.out.println("Song restored successfully.");
@@ -146,6 +152,7 @@ public class SongView {
 
     public void promptDeleteSong() {
         System.out.println("\n--- Delete Song ---");
+        displayAllSongs();
         int id = promptForInt("Enter song ID to delete permanently: ");
         if (songService.deleteSong(id)) {
             System.out.println("Song deleted successfully.");

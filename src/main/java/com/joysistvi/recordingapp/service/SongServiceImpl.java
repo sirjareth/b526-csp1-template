@@ -88,7 +88,7 @@ public class SongServiceImpl implements SongService {
 
     // Sa SongServiceImpl
     @Override
-    public Song findById(int id) {
+    public Song getSongById(int id) {
         if (id <= 0) {
             return null;
         }

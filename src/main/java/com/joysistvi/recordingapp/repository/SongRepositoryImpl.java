@@ -19,7 +19,7 @@ public class SongRepositoryImpl implements SongRepository {
     @Override
     public List<Song> findAllActive() {
         List<Song> songs = new ArrayList<>();
-        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name " +
+        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name, s.is_archived " +
                 "FROM songs s " +
                 "JOIN albums al ON s.album_id = al.id " +
                 "JOIN artists ar ON al.artist_id = ar.id " +
@@ -37,7 +37,8 @@ public class SongRepositoryImpl implements SongRepository {
                         rs.getString("genre"),
                         rs.getString("length"),
                         rs.getInt("album_id"),
-                        rs.getString("album_name")
+                        rs.getString("album_name"),
+                        rs.getBoolean("is_archived")
                 ));
             }
         } catch (SQLException e) {
@@ -49,7 +50,7 @@ public class SongRepositoryImpl implements SongRepository {
     @Override
     public List<Song> findAllArchived() {
         List<Song> songs = new ArrayList<>();
-        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name " +
+        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name, s.is_archived " +
                 "FROM songs s " +
                 "JOIN albums al ON s.album_id = al.id " +
                 "WHERE s.is_archived = 1 " +
@@ -66,7 +67,8 @@ public class SongRepositoryImpl implements SongRepository {
                         rs.getString("genre"),
                         rs.getString("length"),
                         rs.getInt("album_id"),
-                        rs.getString("album_name")
+                        rs.getString("album_name"),
+                        rs.getBoolean("is_archived")
                 ));
             }
         } catch (SQLException e) {
@@ -160,7 +162,7 @@ public class SongRepositoryImpl implements SongRepository {
     @Override
     public List<Song> searchByTitle(String keyword) {
         List<Song> songs = new ArrayList<>();
-        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name " +
+        String query = "SELECT s.id, s.title, s.genre, s.length, s.album_id, al.name AS album_name, s.is_archived " +
                 "FROM songs s " +
                 "JOIN albums al ON s.album_id = al.id " +
                 "JOIN artists ar ON al.artist_id = ar.id " +
@@ -179,7 +181,8 @@ public class SongRepositoryImpl implements SongRepository {
                             rs.getString("genre"),
                             rs.getString("length"),
                             rs.getInt("album_id"),
-                            rs.getString("album_name")
+                            rs.getString("album_name"),
+                            rs.getBoolean("is_archived")
                     ));
                 }
             }
@@ -218,6 +221,7 @@ public class SongRepositoryImpl implements SongRepository {
         song.setGenre(rs.getString("genre"));
         song.setLength(rs.getString("length"));
         song.setAlbumId(rs.getInt("album_id"));
+        song.setArchived(rs.getBoolean("is_archived"));
 
 
         // Kung naka-JOIN sa albums table ang query mo at may alias na album_name:
